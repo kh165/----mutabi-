@@ -20,6 +20,16 @@ export const RECITERS = [
       `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalNum}.mp3`,
   },
   {
+    id: 'abdulbasit',
+    name: 'الشيخ عبدالباسط عبدالصمد (مرتل)',
+    shortName: 'عبدالباسط',
+    ayahEdition: 'ar.abdulbasitmurattal',
+    getSurahUrl: (surahNum) =>
+      `https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/${surahNum}.mp3`,
+    getAyahUrl: (globalNum) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.abdulbasitmurattal/${globalNum}.mp3`,
+  },
+  {
     id: 'minshawi',
     name: 'الشيخ محمد صديق المنشاوي',
     shortName: 'المنشاوي',
@@ -28,6 +38,36 @@ export const RECITERS = [
       `https://cdn.islamic.network/quran/audio-surah/128/ar.muhammadsiddiqalminshawimujawwad/${surahNum}.mp3`,
     getAyahUrl: (globalNum) =>
       `https://cdn.islamic.network/quran/audio/128/ar.minshawi/${globalNum}.mp3`,
+  },
+  {
+    id: 'maher',
+    name: 'الشيخ ماهر المعيقلي',
+    shortName: 'ماهر المعيقلي',
+    ayahEdition: 'ar.mahermuaiqly',
+    getSurahUrl: (surahNum) =>
+      `https://cdn.islamic.network/quran/audio-surah/128/ar.mahermuaiqly/${surahNum}.mp3`,
+    getAyahUrl: (globalNum) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.mahermuaiqly/${globalNum}.mp3`,
+  },
+  {
+    id: 'sudais',
+    name: 'الشيخ عبدالرحمن السديس',
+    shortName: 'السديس',
+    ayahEdition: 'ar.abdurrahmaansudais',
+    getSurahUrl: (surahNum) =>
+      `https://cdn.islamic.network/quran/audio-surah/128/ar.abdurrahmaansudais/${surahNum}.mp3`,
+    getAyahUrl: (globalNum) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.abdurrahmaansudais/${globalNum}.mp3`,
+  },
+  {
+    id: 'shaatree',
+    name: 'الشيخ أبو بكر الشاطري',
+    shortName: 'الشاطري',
+    ayahEdition: 'ar.shaatree',
+    getSurahUrl: (surahNum) =>
+      `https://cdn.islamic.network/quran/audio-surah/128/ar.shaatree/${surahNum}.mp3`,
+    getAyahUrl: (globalNum) =>
+      `https://cdn.islamic.network/quran/audio/128/ar.shaatree/${globalNum}.mp3`,
   },
 ];
 
@@ -64,3 +104,12 @@ export const UTHMANI_FONTS = [
   },
 ];
 
+ // PRAYER_TIME_SETTINGS - prayer configuration
+ export const PRAYER_TIME_SETTINGS = {
+   Fajr: { enabled: true, defaultTime: '05:30' },
+   Dhuhr: { enabled: true, defaultTime: '12:00' },
+   Asr: { enabled: true, defaultTime: '15:00' },
+   Maghrib: { enabled: true, defaultTime: '18:00' },
+   Isha: { enabled: true, defaultTime: '19:00' },
+   adhkar: { enabled: true, defaultTime: 'after prayers' }
+ };

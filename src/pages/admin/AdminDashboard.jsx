@@ -137,6 +137,7 @@ export function AdminDashboard() {
     loading: loadingSelectedUserNotes,
     error: selectedUserNotesError,
     sendNote,
+    deleteNote,
     markReplyAsRead,
   } = useAdminNotes(selectedUser?.uid);
   const [userLogs, setUserLogs] = useState([]);
@@ -981,7 +982,13 @@ export function AdminDashboard() {
                     <p className="py-4 text-center text-xs text-slate-500">لا توجد رسائل سابقة لهذا المستخدم.</p>
                   ) : (
                     selectedUserNotes.map((note) => (
-                      <MessageThreadCard key={note.id} note={note} onReply={undefined} />
+                      <MessageThreadCard
+                        key={note.id}
+                        note={note}
+                        onReply={undefined}
+                        canDelete
+                        onDelete={deleteNote}
+                      />
                     ))
                   )}
                 </div>

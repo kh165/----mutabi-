@@ -6,10 +6,10 @@ export function SalatPage() {
   const [expandedId, setExpandedId] = useState(SALAT_GUIDES[0]?.id || null);
 
   return (
-    <section className="space-y-6" dir="rtl">
-      <header className="rounded-3xl border border-emerald-200 bg-gradient-to-l from-emerald-50 to-white p-5 shadow-sm dark:border-emerald-900 dark:from-emerald-950/40 dark:to-slate-900 sm:p-7">
+    <section className="space-y-4" dir="rtl">
+      <header className="rounded-3xl border border-emerald-200 bg-gradient-to-l from-emerald-50 to-white p-4 shadow-sm dark:border-emerald-900 dark:from-emerald-950/40 dark:to-slate-900 sm:p-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
             <BookOpenCheck className="h-6 w-6" />
           </div>
           <div>
@@ -36,7 +36,7 @@ export function SalatPage() {
                 aria-expanded={expanded}
                 aria-controls={`salat-guide-${guide.id}`}
                 onClick={() => setExpandedId((currentId) => currentId === guide.id ? null : guide.id)}
-                className="flex w-full items-center justify-between gap-4 p-5 text-right sm:p-6"
+                className="flex w-full items-center justify-between gap-4 p-4 text-right sm:p-5"
               >
                 <span className="min-w-0">
                   <span className="block text-base font-black text-slate-900 dark:text-white sm:text-lg">{guide.title}</span>

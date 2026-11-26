@@ -44,6 +44,7 @@ async function makeAdmin() {
     console.log(`✅ تم تعيين المستخدم (${uid}) كمشرف (Admin) بنجاح!`);
   } catch (error) {
     console.error('❌ حدث خطأ:', error);
+    process.exitCode = 1;
   }
 }
 

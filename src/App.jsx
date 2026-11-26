@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { Shell } from './components/layout/Shell.jsx';
@@ -13,215 +13,31 @@ import { Logo } from './components/layout/Logo.jsx';
 import { isDatabasePermissionError } from './firebase.js';
 import { Lock } from 'lucide-react';
 import { PrayerAlertBanner } from './components/PrayerAlertBanner.jsx';
-import { AdminErrorBoundary } from './components/AdminErrorBoundary.jsx';
 import { AdminFollowConsentDialog } from './components/AdminFollowConsentDialog.jsx';
 import { PWAInstallBanner } from './components/layout/PWAInstallBanner.jsx';
 import { UpdateBanner } from './components/layout/UpdateBanner.jsx';
-import { LoaderCircle } from 'lucide-react';
-import {
-  NOTIFICATION_DEFAULT_SETTINGS,
-  checkAndTriggerDueNotifications,
-} from './lib/notifications.js';
-import { applyPrayerTimes, fetchPrayerTimes, getLocalDateKey, getCalculationMethod } from './lib/prayerTimes.js';
-import { getOfflinePackageStatus } from './lib/offlineSync.js';
+import { AppRoutes } from './routes/AppRoutes.jsx';
+import { usePrayerNotifications } from './hooks/usePrayerNotifications.js';
+import { useOfflineSetup } from './hooks/useOfflineSetup.js';
+import { usePrayerTimesRefresh } from './hooks/usePrayerTimesRefresh.js';
+import { useTabState } from './hooks/useTabState.js';
 import { getPrayerArabicName } from './lib/prayerNames.js';
-
-const Today = lazy(() => import('./pages/Today.jsx').then((module) => ({ default: module.Today })));
-const AdhkarPage = lazy(() => import('./pages/AdhkarPage.jsx').then((module) => ({ default: module.AdhkarPage })));
-const SalatPage = lazy(() => import('./pages/SalatPage.jsx').then((module) => ({ default: module.SalatPage })));
-const Progress = lazy(() => import('./pages/Progress.jsx').then((module) => ({ default: module.Progress })));
-const History = lazy(() => import('./pages/History.jsx').then((module) => ({ default: module.History })));
-const Profile = lazy(() => import('./pages/Profile.jsx').then((module) => ({ default: module.Profile })));
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx').then((module) => ({ default: module.AdminDashboard })));
-const TasbeehPage = lazy(() => import('./pages/TasbeehPage.jsx').then((module) => ({ default: module.TasbeehPage })));
-const HadithPage = lazy(() => import('./pages/HadithPage.jsx').then((module) => ({ default: module.HadithPage })));
-const IslamicLibraryPage = lazy(() => import('./pages/IslamicLibraryPage.jsx').then((module) => ({ default: module.IslamicLibraryPage })));
-
-const TodosPage = lazy(() => import('./pages/TodosPage.jsx').then((module) => ({ default: module.TodosPage })));
-
-const VALID_TABS = ['today', 'tasbeeh', 'adhkar', 'salawat', 'hadith', 'library', 'todos', 'progress', 'history', 'profile', 'admin'];
-
-function getInitialTab() {
-  const hash = window.location.hash.replace('#', '').trim();
-  if (hash && VALID_TABS.includes(hash)) return hash;
-  try {
-    const saved = localStorage.getItem('mutabi_active_tab');
-    if (saved && VALID_TABS.includes(saved)) return saved;
-  } catch {}
-  return 'today';
-}
 
 function MainApp() {
   const { user, userDoc, profileSyncError, loading, isAdmin, logout, updateUserDoc } = useAuth();
   const { activities } = useActivities();
   const { logs, saveLog } = useLogs();
-  const [currentTab, setCurrentTabState] = useState(getInitialTab);
-  const [adhkarInitialCategory, setAdhkarInitialCategory] = useState('morning');
-  const [offlineSetupOpen, setOfflineSetupOpen] = useState(false);
+  
+  // Offload complex state management to dedicated hooks
+  const { currentTab, setCurrentTab, handleNavigateToAdhkar, adhkarInitialCategory } = useTabState();
+  const { offlineSetupOpen, dismissOfflineSetup } = useOfflineSetup();
   const [activeVisualAlert, setActiveVisualAlert] = useState(null);
   const [readerToast, setReaderToast] = useState(null);
-  const triggeredMapRef = useRef({});
-  const refreshingPrayerTimesRef = useRef(null);
-
-  // نتأكد إن الرابط (hash) دايمًا متطابق مع التبويب الحالي، بدون إضافة سجل جديد في التاريخ
-  useEffect(() => {
-    try {
-      if (window.location.hash.replace('#', '') !== currentTab) {
-        window.history.replaceState(null, '', `#${currentTab}`);
-      }
-    } catch {}
-  }, [currentTab]);
-
-  useEffect(() => {
-    if (loading || !user?.uid || !userDoc) return;
-    try {
-      const preferenceKey = `mutabi_offline_setup_seen_${user.uid}`;
-      if (getOfflinePackageStatus().downloadedTier) {
-        localStorage.setItem(preferenceKey, 'true');
-        return;
-      }
-      if (localStorage.getItem(preferenceKey) !== 'true') {
-        setOfflineSetupOpen(true);
-      }
-    } catch (error) {
-      console.warn('Could not read the offline setup preference:', error);
-      setOfflineSetupOpen(true);
-    }
-  }, [loading, user?.uid, userDoc]);
-
-  const dismissOfflineSetup = () => {
-    try {
-      if (user?.uid) {
-        localStorage.setItem(`mutabi_offline_setup_seen_${user.uid}`, 'true');
-      }
-    } catch (error) {
-      console.warn('Could not save the offline setup preference:', error);
-    }
-    setOfflineSetupOpen(false);
-  };
-
-  useEffect(() => {
-    const location = userDoc?.prayerLocation;
-    if (!user || !location) return;
-
-    let cancelled = false;
-    const refreshPrayerTimes = async () => {
-      const dateKey = getLocalDateKey();
-      const refreshKey = `${dateKey}:${location.latitude}:${location.longitude}`;
-      if (
-        userDoc?.notifications?.prayerTimesDate === dateKey ||
-        refreshingPrayerTimesRef.current === refreshKey
-      ) {
-        return;
-      }
-
-      refreshingPrayerTimesRef.current = refreshKey;
-      try {
-        const method = userDoc?.prayerMethod && userDoc.prayerMethod !== 'auto'
-          ? Number(userDoc.prayerMethod)
-          : getCalculationMethod(userDoc?.timezone);
-        const prayerTimes = await fetchPrayerTimes(location.latitude, location.longitude, new Date(), method, userDoc?.timezone);
-        if (cancelled) return;
-        const notifications = applyPrayerTimes(
-          userDoc?.notifications || NOTIFICATION_DEFAULT_SETTINGS,
-          prayerTimes,
-          dateKey
-        );
-        await updateUserDoc({ notifications });
-      } catch (error) {
-        if (!cancelled) {
-          refreshingPrayerTimesRef.current = null;
-          console.error('Failed to refresh daily prayer times:', error);
-        }
-      }
-    };
-
-    refreshPrayerTimes();
-    const interval = window.setInterval(refreshPrayerTimes, 60 * 1000);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, [
-    user,
-    userDoc?.prayerLocation?.latitude,
-    userDoc?.prayerLocation?.longitude,
-    userDoc?.prayerMethod,
-    userDoc?.timezone,
-    userDoc?.notifications?.prayerTimesDate,
-  ]);
-
-  const handleSelectTab = (tabId) => {
-    if (!VALID_TABS.includes(tabId)) return;
-    if (tabId !== currentTab) {
-      try {
-        window.history.pushState({ tabId }, '', `#${tabId}`);
-      } catch {}
-      // كل صفحة تبدأ من أعلى بشكل ثابت، دون استعادة موضع قديم بعد تحميل محتوى متأخر.
-      window.scrollTo(0, 0);
-    }
-    setCurrentTabState(tabId);
-    try {
-      localStorage.setItem('mutabi_active_tab', tabId);
-    } catch {}
-  };
-
-  const handleNavigateToAdhkar = (category = 'morning') => {
-    setAdhkarInitialCategory(category);
-    handleSelectTab('adhkar');
-  };
-
-  // نحفظ التبويب الحالي دايمًا (حتى لو اتغير من زر الرجوع أو من الرابط)
-  useEffect(() => {
-    try {
-      localStorage.setItem('mutabi_active_tab', currentTab);
-    } catch {}
-  }, [currentTab]);
-
-  React.useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash.replace('#', '').trim();
-      if (hash && VALID_TABS.includes(hash)) {
-        setCurrentTabState(hash);
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    window.addEventListener('popstate', onHashChange);
-    return () => {
-      window.removeEventListener('hashchange', onHashChange);
-      window.removeEventListener('popstate', onHashChange);
-    };
-  }, []);
-
-  // Timer checking for prayer times and worship notifications every 20 seconds
-  useEffect(() => {
-    if (!user) return;
-    const settings = userDoc?.notifications || NOTIFICATION_DEFAULT_SETTINGS;
-
-    const checkNotifications = () => {
-      triggeredMapRef.current = checkAndTriggerDueNotifications(
-        settings,
-        triggeredMapRef.current,
-        (alert) => {
-          setActiveVisualAlert(alert);
-        }
-      );
-    };
-
-    const interval = setInterval(checkNotifications, 20000);
-    document.addEventListener('visibilitychange', checkNotifications);
-    window.addEventListener('focus', checkNotifications);
-
-    checkNotifications();
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', checkNotifications);
-      window.removeEventListener('focus', checkNotifications);
-    };
-  }, [user, userDoc?.notifications]);
-
+  
+  // Use extracted hooks
+  usePrayerNotifications(setActiveVisualAlert);
+  usePrayerTimesRefresh({ user, userDoc, updateUserDoc });
+  
   const todayStr = getTodayDateString(userDoc?.timezone);
   const recordReadPage = useLogReadPage({ activities, logs, saveLog, date: todayStr, customTargets: userDoc?.customTargets });
   const handleLogPagesRead = async (surah) => {
@@ -378,54 +194,25 @@ function MainApp() {
       />
       <Shell
         currentTab={currentTab}
-        onSelectTab={handleSelectTab}
+        onSelectTab={setCurrentTab}
         currentStreak={currentStreak}
         totalPoints={userPoints.totalPoints}
         showOfflineSetup={offlineSetupOpen}
         onOfflineSetupDismiss={dismissOfflineSetup}
         onLogPagesRead={handleLogPagesRead}
       >
-        <Suspense
-          fallback={
-            <div className="flex min-h-48 items-center justify-center text-emerald-700 dark:text-emerald-300" role="status">
-              <LoaderCircle className="h-6 w-6 animate-spin" />
-              <span className="sr-only">جارٍ تحميل الصفحة</span>
-            </div>
-          }
-        >
-          {currentTab === 'today' && (
-            <Today
-              onNavigateToTasbeeh={() => handleSelectTab('tasbeeh')}
-              onNavigateToHadith={() => handleSelectTab('hadith')}
-              onNavigateToTodos={() => handleSelectTab('todos')}
-              onNavigateToAdhkar={handleNavigateToAdhkar}
-            />
-          )}
-          {currentTab === 'tasbeeh' && <TasbeehPage />}
-          {currentTab === 'adhkar' && <AdhkarPage initialCategory={adhkarInitialCategory} />}
-          {currentTab === 'salawat' && <SalatPage />}
-          {currentTab === 'hadith' && <HadithPage />}
-          {currentTab === 'library' && <IslamicLibraryPage />}
-          {currentTab === 'todos' && <TodosPage />}
-          {currentTab === 'progress' && <Progress />}
-          {currentTab === 'history' && <History />}
-          {currentTab === 'profile' && <Profile />}
-          {currentTab === 'admin' && (
-            isAdmin ? (
-              <AdminErrorBoundary>
-                <AdminDashboard />
-              </AdminErrorBoundary>
-            ) : (
-              <Today
-                onNavigateToTasbeeh={() => handleSelectTab('tasbeeh')}
-                onNavigateToHadith={() => handleSelectTab('hadith')}
-                onNavigateToTodos={() => handleSelectTab('todos')}
-                onNavigateToAdhkar={handleNavigateToAdhkar}
-                onLogPagesRead={handleLogPagesRead}
-              />
-            )
-          )}
-        </Suspense>
+        <AppRoutes
+          currentTab={currentTab}
+          isAdmin={isAdmin}
+          navigationProps={{
+            onNavigateToTasbeeh: () => setCurrentTab('tasbeeh'),
+            onNavigateToHadith: () => setCurrentTab('hadith'),
+            onNavigateToTodos: () => setCurrentTab('todos'),
+            onNavigateToAdhkar: handleNavigateToAdhkar,
+            onLogPagesRead: handleLogPagesRead,
+            adhkarInitialCategory,
+          }}
+        />
       </Shell>
       {userDoc && typeof userDoc.adminMonitoringConsent !== 'boolean' && (
         <AdminFollowConsentDialog

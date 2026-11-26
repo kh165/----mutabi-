@@ -25,7 +25,30 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import appletConfig from '../firebase-applet-config.json';
+
+// Prefer deployment environment variables, while retaining the checked-in
+// Firebase web config as a fallback so local development works out of the box.
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || appletConfig.apiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || appletConfig.authDomain,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || appletConfig.projectId,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || appletConfig.storageBucket,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || appletConfig.messagingSenderId,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || appletConfig.appId,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || appletConfig.measurementId,
+  firestoreDatabaseId:
+    import.meta.env.VITE_FIRESTORE_DATABASE_ID ||
+    appletConfig.firestoreDatabaseId ||
+    '(default)',
+};
+
+// التحقق من وجود التكوين المطلوب
+const requiredKeys = ['apiKey', 'authDomain', 'projectId', 'appId'];
+const missingKeys = requiredKeys.filter(key => !firebaseConfig[key]);
+if (missingKeys.length > 0) {
+  console.warn('⚠️ Firebase config missing keys:', missingKeys.join(', '), '- تحقق من ملف .env');
+}
 
 export const app = initializeApp(firebaseConfig);
 
@@ -36,11 +59,10 @@ export const db = initializeFirestore(
       tabManager: persistentMultipleTabManager(),
     }),
   },
-  firebaseConfig.firestoreDatabaseId || '(default)'
+  firebaseConfig.firestoreDatabaseId
 );
 
 // نحدد الـ persistence من البداية (IndexedDB ثم localStorage ثم session)
-// بدل setPersistence المتأخرة اللي كانت ممكن تعلّق على iOS
 function createAuth() {
   try {
     return initializeAuth(app, {

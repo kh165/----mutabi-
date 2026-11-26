@@ -348,13 +348,13 @@ export function AdhkarReaderModal({
 
   return (
     <div
-      className={fullPage ? 'w-full py-6 sm:py-8' : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in'}
+      className={fullPage ? 'w-full' : 'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in'}
       dir="rtl"
       role={fullPage ? undefined : 'dialog'}
       aria-modal={fullPage ? undefined : 'true'}
       aria-label="موسوعة الأذكار والأدعية النبوية"
     >
-      <div className={fullPage ? 'w-full min-h-[75vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm flex flex-col overflow-hidden text-right' : 'w-full max-w-4xl h-[94vh] max-h-[94vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-right'}>
+    <div className={fullPage ? 'w-full min-h-[75vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm flex flex-col overflow-hidden text-right' : 'w-full max-w-4xl h-[94vh] max-h-[94vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-right'}>
         {/* Header Bar */}
         <header className="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 bg-slate-50/80 dark:bg-slate-900/80 backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">
@@ -484,7 +484,7 @@ export function AdhkarReaderModal({
         </div>
 
         {/* Adhkar List Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
           {displayedItems.length === 0 ? (
             <div className="py-20 text-center space-y-2">
               <Search className="w-10 h-10 text-slate-400 mx-auto" />
@@ -504,7 +504,7 @@ export function AdhkarReaderModal({
                 <div
                   key={item.id}
                   onClick={() => handleIncrement(item.id, item.count)}
-                  className={`p-4 sm:p-5 rounded-3xl border transition-all cursor-pointer select-none space-y-3 relative overflow-hidden ${
+      className={`p-3.5 rounded-2xl border transition-all cursor-pointer select-none space-y-2.5 relative overflow-hidden ${
                     isCompleted
                       ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 shadow-2xs'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-2xs'

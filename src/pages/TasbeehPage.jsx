@@ -110,7 +110,7 @@ export function TasbeehPage() {
   };
 
   return (
-    <div className="space-y-6 text-right max-w-4xl mx-auto">
+    <div className="space-y-4 text-right max-w-4xl mx-auto">
       {saveError && (
         <div role="alert" className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 z-[100] max-w-md rounded-2xl bg-rose-700 px-4 py-3 text-sm font-bold text-white shadow-xl">
           {saveError}
@@ -133,7 +133,7 @@ export function TasbeehPage() {
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-2">
             <Heart className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />

@@ -156,10 +156,10 @@ export function Profile() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto text-right">
+    <div className="space-y-4 max-w-3xl mx-auto text-right">
       {/* Header Profile Info */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-5">
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-emerald-600 text-white font-black text-2xl sm:text-3xl flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/20">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-4">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-600 text-white font-black text-xl sm:text-2xl flex items-center justify-center shrink-0 shadow-md shadow-emerald-600/20">
           {(userDoc?.displayName?.[0] || user?.email?.[0] || 'م').toUpperCase()}
         </div>
         <div className="text-center sm:text-right flex-1 min-w-0">
@@ -184,7 +184,7 @@ export function Profile() {
       </div>
 
       {/* Main Settings Form */}
-      <form onSubmit={handleSaveProfile} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5">
+      <form onSubmit={handleSaveProfile} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
         <h3 className="font-bold text-base text-slate-900 dark:text-white pb-3 border-b border-slate-100 dark:border-slate-800">
           إعدادات الحساب والتفضيلات
         </h3>
@@ -434,7 +434,7 @@ export function Profile() {
       </form>
 
       {/* Export & Data Controls */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <div>
           <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
             <Download className="w-4 h-4 text-emerald-600" />
@@ -455,7 +455,7 @@ export function Profile() {
       </div>
 
       {/* Logout Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between">
         <div>
           <h3 className="font-bold text-sm text-slate-900 dark:text-white">
             تسجيل الخروج من الحساب

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CheckCheck, Clock3, Send } from 'lucide-react';
+import { Check, CheckCheck, Clock3, Send, Trash2 } from 'lucide-react';
 
 function formatMessageTime(value) {
   const date = value?.toDate ? value.toDate() : new Date(value);
@@ -20,10 +20,11 @@ function ReadReceipt({ isRead }) {
   );
 }
 
-export function MessageThreadCard({ note, canReply = false, onReply }) {
+export function MessageThreadCard({ note, canReply = false, onReply, canDelete = false, onDelete }) {
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const sentReply = note.reply;
   const noteIsOutgoing = !canReply;
   const replyIsOutgoing = canReply;
@@ -43,6 +44,21 @@ export function MessageThreadCard({ note, canReply = false, onReply }) {
       setError('تعذر إرسال ردك. حاول مرة أخرى.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!canDelete || !onDelete || deleting) return;
+    if (!window.confirm('إلغاء إرسال هذه الرسالة؟ ستُحذف من المحادثة لدى المستخدم أيضًا.')) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await onDelete(note.id);
+    } catch (deleteError) {
+      console.error('Failed to delete sent note:', deleteError);
+      setError('تعذر إلغاء الرسالة. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -67,6 +83,17 @@ export function MessageThreadCard({ note, canReply = false, onReply }) {
           <p className={`whitespace-pre-wrap break-words text-sm leading-7 ${noteIsOutgoing ? 'text-white' : 'text-slate-700 dark:text-slate-200'}`}>
             {note.text}
           </p>
+          {canDelete && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-white/15 px-2.5 text-[11px] font-bold text-white transition hover:bg-rose-600 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {deleting ? 'جارٍ الإلغاء...' : 'إلغاء الإرسال'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -87,6 +114,7 @@ export function MessageThreadCard({ note, canReply = false, onReply }) {
           </div>
         </div>
       )}
+      {error && <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-300">{error}</p>}
 
       {canReply && !sentReply && (
         <form onSubmit={handleSubmit} className="space-y-2">

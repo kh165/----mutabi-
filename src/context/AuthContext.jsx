@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -22,7 +22,7 @@ import {
   onSnapshot,
   serverTimestamp,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase.js';
 import {
   enqueueOfflineAction,
   removeOfflineAction,
@@ -32,9 +32,11 @@ import { revokeFcmToken } from '../lib/fcm.js';
 
 const AuthContext = createContext(undefined);
 
-const ROOT_ADMIN_EMAILS = [
-  'khalidsalah948@gmail.com',
-];
+// قراءة إيميل الأدمن من متغيرات البيئة (لا تحرق في الكود!)
+const ROOT_ADMIN_EMAILS = (import.meta.env.VITE_ROOT_ADMIN_EMAIL || '')
+  .split(',')
+  .map(e => e.trim().toLowerCase())
+  .filter(Boolean);
 
 const isRootAdminEmail = (email, emailVerified = false) =>
   Boolean(emailVerified) &&
@@ -122,10 +124,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(cached.user);
   const [userDoc, setUserDoc] = useState(cached.userDoc);
   const [userDocLoadedFromServer, setUserDocLoadedFromServer] = useState(false);
-  // لا نمنح صلاحية من الكاش أثناء بدء جلسة متصلة؛ ننتظر تحقق Firebase.
-  // الكاش يُستخدم فقط داخل applySession عند انعدام الاتصال.
   const [isAdmin, setIsAdmin] = useState(false);
-  // لو عندنا مستخدم محفوظ نفتح التطبيق فوراً بدون انتظار Firebase
   const [loading, setLoading] = useState(!cached.user);
   const [error, setError] = useState(null);
   const [profileSyncError, setProfileSyncError] = useState(null);
@@ -133,14 +132,14 @@ export function AuthProvider({ children }) {
   const userDocUnsubRef = useRef(null);
   const activeUidRef = useRef(cached.user?.uid || null);
 
-  const stopUserDocListener = () => {
+  const stopUserDocListener = useCallback(() => {
     if (userDocUnsubRef.current) {
       userDocUnsubRef.current();
       userDocUnsubRef.current = null;
     }
-  };
+  }, []);
 
-  const startUserDocListener = (uid) => {
+  const startUserDocListener = useCallback((uid) => {
     stopUserDocListener();
     userDocUnsubRef.current = onSnapshot(
       doc(db, 'users', uid),
@@ -157,7 +156,7 @@ export function AuthProvider({ children }) {
         console.warn('User profile listener error:', listenerError);
       }
     );
-  };
+  }, [stopUserDocListener]);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,10 +176,8 @@ export function AuthProvider({ children }) {
     const loadProfile = async (currentUser, rootAdmin) => {
       const stillCurrent = () => !cancelled && activeUidRef.current === currentUser.uid;
 
-      // الاستماع الحي يبدأ فوراً: يقرأ من الكاش المحلي حتى بدون نت
       if (stillCurrent()) startUserDocListener(currentUser.uid);
 
-      // أوفلاين: لا نحاول أي قراءة من الشبكة
       if (!navigator.onLine) return;
 
       try {
@@ -216,7 +213,6 @@ export function AuthProvider({ children }) {
         if (!stillCurrent()) return;
         setUserDoc((prev) => prev || fallbackUserDoc(currentUser));
         setUserDocLoadedFromServer(false);
-        // نعرض شاشة الخطأ فقط لو القواعد رفضت فعلاً، مش لأي مشكلة اتصال
         if (err?.code === 'permission-denied') {
           setProfileSyncError(err);
           handleFirestoreError(err, OperationType.GET, `users/${currentUser.uid}`);
@@ -259,7 +255,6 @@ export function AuthProvider({ children }) {
       void loadProfile(currentUser, rootAdmin);
     };
 
-    // شبكة أمان: لو Firebase Auth اتأخر (مشكلة معروفة في iOS) نستخدم الجلسة المحفوظة
     const safetyTimer = setTimeout(() => {
       if (resolved || cancelled) return;
       const cachedUser = getCachedAuth().user;
@@ -280,7 +275,6 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      // Firebase رجّع null: لو أوفلاين ومعانا جلسة محفوظة نكمل بها بدل تسجيل الخروج
       const cachedUser = getCachedAuth().user;
       if (cachedUser && !navigator.onLine) {
         applySession(cachedUser);
@@ -303,7 +297,7 @@ export function AuthProvider({ children }) {
       stopUserDocListener();
       unsubscribe?.();
     };
-  }, []);
+  }, [startUserDocListener, stopUserDocListener]);
 
   useEffect(() => {
     getRedirectResult(auth).catch((err) => {
@@ -416,7 +410,6 @@ export function AuthProvider({ children }) {
       });
     };
 
-    // التحديث المحلي فوري دائماً
     applyLocalUpdate();
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -436,7 +429,6 @@ export function AuthProvider({ children }) {
         5000
       );
       if (result === 'pending') {
-        // الشبكة معلّقة: Firestore حافظها محلياً، ونحط نسخة احتياطية في الطابور
         enqueueOfflineAction({
           type: 'UPDATE_USER',
           key: `USER_${user.uid}`,
@@ -474,7 +466,6 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     const userBeingLoggedOut = user;
     if (userBeingLoggedOut) {
-      // Best-effort token cleanup; notification cleanup must not block signing out.
       try {
         await revokeFcmToken(userBeingLoggedOut);
       } catch (error) {

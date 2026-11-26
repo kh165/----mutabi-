@@ -6,13 +6,6 @@
  */
 
 import { auth, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, db } from '../firebase.js';
-import { SURAHS, TOTAL_PAGES } from '../data/quran.js';
-import { getChapterVerses } from './quranFoundationApi.js';
-import { getSurahTafseer } from '../data/quranTexts.js';
-import { MORNING_ADHKAR, EVENING_ADHKAR } from '../data/adhkar.js';
-import { FORTY_HADITHS } from '../data/fortyHadith.js';
-import { BUKHARI_BOOKS, MUSLIM_BOOKS } from '../data/hadithCollections.js';
-import { fetchBookHadiths } from './hadithService.js';
 import { settleOrTimeout } from './async.js';
 
 const QUEUE_STORAGE_KEY = 'mutabi_offline_queue';
@@ -118,12 +111,10 @@ function getOfflineActionUid(action) {
 }
 
 function belongsToUser(action, uid) {
+  if (!uid) return false;
   const actionUid = getOfflineActionUid(action);
-  if (actionUid) return actionUid === uid;
-  if (action.type === 'DELETE_LOG') {
-    return String(action.logId || '').startsWith(`${uid}_`);
-  }
-  return true;
+  // Unknown or malformed actions must never be replayed under the active account.
+  return Boolean(actionUid) && actionUid === uid;
 }
 
 function isRetryableSyncError(error) {
@@ -542,6 +533,24 @@ export async function downloadOfflinePackage(tier = 'basic', onProgress) {
   }
 
   offlineDownloadPromise = (async () => {
+    // Load Quran/Hadith catalogs only after the user explicitly starts an offline download.
+    const [
+      { SURAHS, TOTAL_PAGES },
+      { getChapterVerses },
+      { getSurahTafseer },
+      { MORNING_ADHKAR, EVENING_ADHKAR },
+      { FORTY_HADITHS },
+      { BUKHARI_BOOKS, MUSLIM_BOOKS },
+      { fetchBookHadiths },
+    ] = await Promise.all([
+      import('../data/quran.js'),
+      import('./quranFoundationApi.js'),
+      import('../data/quranTexts.js'),
+      import('../data/adhkar.js'),
+      import('../data/fortyHadith.js'),
+      import('../data/hadithCollections.js'),
+      import('./hadithService.js'),
+    ]);
     const storageEstimate = await navigator.storage?.estimate?.();
     const availableBytes = Number(storageEstimate?.quota || 0) - Number(storageEstimate?.usage || 0);
     const minimumBytesByTier = {

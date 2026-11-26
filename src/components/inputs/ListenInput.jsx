@@ -21,6 +21,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
+const EMPTY_COMPLETED_IDS = [];
+
 /* ---------------------------------------------------------------- */
 /* مشغّل يوتيوب مدمج بيكتشف نهاية الفيديو                            */
 /* ---------------------------------------------------------------- */
@@ -76,7 +78,7 @@ function YouTubePlayer({ url, autoPlay, onEnded, playerRef }) {
       try { player && player.destroy(); } catch {}
       playerRef.current = null;
     };
-  }, [url]);
+  }, [url, playerRef]);
 
   if (!url) {
     return (
@@ -157,9 +159,10 @@ export function ListenInput({ activity, currentLog, onSave, onClose }) {
     setTimeout(() => setFeedbackMsg(null), 4500);
   };
 
+  const completedIds = currentLog?.details?.completedIds || EMPTY_COMPLETED_IDS;
   useEffect(() => {
-    completedIdsRef.current = currentLog?.details?.completedIds || [];
-  }, [(currentLog?.details?.completedIds || []).join(',')]);
+    completedIdsRef.current = completedIds;
+  }, [completedIds]);
 
   useEffect(() => {
     setSliderValue(null);
@@ -295,7 +298,8 @@ export function ListenInput({ activity, currentLog, onSave, onClose }) {
     if (!listId && !videoId) return;
 
     const myRun = ++runIdRef.current;
-    const isCurrent = () => runIdRef.current === myRun;
+    let cancelled = false;
+    const isCurrent = () => !cancelled && runIdRef.current === myRun;
 
     const timer = setTimeout(async () => {
       setDetecting(true);
@@ -333,8 +337,8 @@ export function ListenInput({ activity, currentLog, onSave, onClose }) {
     }, 700);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
-      runIdRef.current++;
     };
   }, [newUrl, showAddForm]);
 

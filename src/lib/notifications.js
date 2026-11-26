@@ -1,14 +1,28 @@
-import { getLocalDateKey } from './prayerTimes.js';
 /**
  * نظام التنبيهات الحقيقي المتوافق مع هواتف الموبايل (Android & iOS PWA)
  * يستخدم ServiceWorkerRegistration.showNotification لإظهار الإشعارات بنظام الهاتف من الخارج
+ * الأصوات لا تدخل ضمن JavaScript bundle: تسجيل الأذان ملف ثابت في public/audio.
+ * تستخدم Web Audio API لنغمات التذكير الخفيفة.
  */
 
-import {
-  ADHAN_AUDIO_DATA_URI,
-  CHIME_AUDIO_DATA_URI,
-  HUSSARY_ADHAN_AUDIO_DATA_URI
-} from './audioAssets.js';
+// ───────────── دوال التاريخ (نسخة واحدة فقط) ─────────────
+export const formatDate = (date) => {
+  const options = { year: 'numeric', month: 'long', day: 'numeric' };
+  return new Date(date).toLocaleDateString('en-US', options);
+};
+
+export const getLocalDateKey = (date = new Date()) => {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// ───────────── حالة الصوت ─────────────
+let notificationAudioContext = null;
+let activeAdhanAudio = null;
+
 export const NOTIFICATION_DEFAULT_SETTINGS = {
   enabled: false,
   fajr: { enabled: true, time: '04:45', title: 'صلاة الفجر', body: 'الصلاة خير من النوم، حان موعد صلاة الفجر' },
@@ -42,11 +56,7 @@ export async function requestNotificationPermission() {
  */
 export async function sendLocalNotification(title, body, tag = 'mutabi_worship', soundType = 'gentle') {
   if (typeof window === 'undefined' || !('Notification' in window)) return false;
-  let permission = Notification.permission;
-  if (permission === 'default') {
-    try { permission = await Notification.requestPermission(); } catch { return false; }
-  }
-  if (permission !== 'granted') return false;
+  if (Notification.permission !== 'granted') return false;
   const options = {
     body, icon: '/pwa-192x192.png', badge: '/favicon-32x32.png', tag: tag || 'mutabi_alert',
     renotify: true, requireInteraction: false, dir: 'rtl', lang: 'ar', vibrate: [150, 80, 150],
@@ -84,28 +94,69 @@ export function getNotificationPermissionStatus() {
   return Notification.permission;
 }
 
-const notificationAudio = {};
-let notificationAudioContext = null;
-function getAudioInstance(type = 'gentle') {
+/**
+ * تشغيل نغمة التنبيه الموحدة الهادئة (للأذان وبقية العبادات معاً)
+ * صوت روحاني جميل وهادئ غير مزعج نهائياً
+ */
+export function playNotificationTone(type = 'gentle') {
+  if (typeof window === 'undefined') return;
+
   try {
-    if (!notificationAudio[type]) {
-      const source = type === 'adhan' ? (HUSSARY_ADHAN_AUDIO_DATA_URI || ADHAN_AUDIO_DATA_URI) : CHIME_AUDIO_DATA_URI;
-      notificationAudio[type] = new Audio(source);
-      notificationAudio[type].volume = 0.45;
-      notificationAudio[type].playsInline = true;
+    const audioType = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'adhan'].includes(type) ? 'adhan' : 'gentle';
+
+    if (audioType === 'adhan') {
+      // Play only the opening takbeer while the app is active. The operating
+      // system controls the sound of background notifications.
+      const adhanUrl = '/audio/adhan-hussary.mp3';
+      try {
+        activeAdhanAudio?.pause();
+        const audio = new Audio(adhanUrl);
+        activeAdhanAudio = audio;
+        audio.volume = 0.45;
+        audio.playsInline = true;
+        const stopAudio = () => {
+          audio.pause();
+          audio.currentTime = 0;
+          if (activeAdhanAudio === audio) activeAdhanAudio = null;
+          audio.removeEventListener('timeupdate', stopAfterOpeningTakbeer);
+          audio.removeEventListener('ended', stopAudio);
+          window.clearTimeout(stopTimer);
+        };
+        const stopAfterOpeningTakbeer = () => {
+          if (audio.currentTime >= 3.2) stopAudio();
+        };
+        const stopTimer = window.setTimeout(stopAudio, 4000);
+        audio.addEventListener('timeupdate', stopAfterOpeningTakbeer);
+        audio.addEventListener('ended', stopAudio);
+        audio.play().catch(() => {
+          audio.removeEventListener('timeupdate', stopAfterOpeningTakbeer);
+          audio.removeEventListener('ended', stopAudio);
+          window.clearTimeout(stopTimer);
+          if (activeAdhanAudio === audio) activeAdhanAudio = null;
+          playGentleSynthesizedChime();
+        });
+      } catch {
+        playGentleSynthesizedChime();
+      }
+    } else {
+      // للنغمات العادية نستخدم Web Audio API المولدة برمجياً
+      playGentleSynthesizedChime();
     }
-    return notificationAudio[type];
   } catch {
-    return null;
+    playGentleSynthesizedChime();
   }
 }
 
-// تشغيل نغمة روحانية عذبة وهادئة ومريحة عبر Web Audio API
+/**
+ * نغمة مركبة جميلة وهادئة عبر Web Audio API (بدون ملفات صوتية)
+ */
 function playGentleSynthesizedChime() {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
-    notificationAudioContext ||= new AudioContextClass();
+    if (!notificationAudioContext) {
+      notificationAudioContext = new AudioContextClass();
+    }
     const ctx = notificationAudioContext;
     if (ctx.state === 'suspended') void ctx.resume();
     const t0 = ctx.currentTime;
@@ -150,6 +201,7 @@ function playGentleSynthesizedChime() {
       osc2.stop(startTime + dur + 0.1);
     });
   } catch {
+    // تجاهل أخطاء الصوت
   }
 }
 
@@ -157,53 +209,18 @@ function playGentleSynthesizedChime() {
 if (typeof window !== 'undefined') {
   const unlockAudioPipeline = () => {
     try {
-      const gentleAudio = getAudioInstance();
-      if (gentleAudio && typeof gentleAudio.load === 'function') gentleAudio.load();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass && !notificationAudioContext) {
+        notificationAudioContext = new AudioContextClass();
+      }
     } catch {
+      // تجاهل
     }
     window.removeEventListener('click', unlockAudioPipeline, true);
     window.removeEventListener('touchstart', unlockAudioPipeline, true);
   };
   window.addEventListener('click', unlockAudioPipeline, { capture: true, once: true, passive: true });
   window.addEventListener('touchstart', unlockAudioPipeline, { capture: true, once: true, passive: true });
-}
-
-/**
- * تشغيل نغمة التنبيه الموحدة الهادئة (للأذان وبقية العبادات معاً)
- * صوت روحاني جميل وهادئ غير مزعج نهائياً
- */
-export function playNotificationTone(type = 'gentle') {
-  if (typeof window === 'undefined') return;
-
-  try {
-    const audioType = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'adhan'].includes(type) ? 'adhan' : 'gentle';
-    const cached = getAudioInstance(audioType);
-    if (cached) {
-      cached.currentTime = 0;
-      cached.volume = 0.45;
-      const playPromise = cached.play();
-      if (playPromise !== undefined && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          try {
-            const fresh = new Audio(audioType === 'adhan' ? HUSSARY_ADHAN_AUDIO_DATA_URI : '/audio/gentle_notification.wav');
-            fresh.volume = 0.45;
-            fresh.playsInline = true;
-            fresh.play().catch(() => playGentleSynthesizedChime());
-          } catch {
-            playGentleSynthesizedChime();
-          }
-        });
-      }
-      return;
-    }
-
-    const fresh = new Audio(audioType === 'adhan' ? HUSSARY_ADHAN_AUDIO_DATA_URI : '/audio/gentle_notification.wav');
-    fresh.volume = 0.45;
-    fresh.playsInline = true;
-    fresh.play().catch(() => playGentleSynthesizedChime());
-  } catch {
-    playGentleSynthesizedChime();
-  }
 }
 
 /**
@@ -245,7 +262,6 @@ export function checkAndTriggerDueNotifications(settings, triggeredMap = {}, onV
       const title = itemConfig?.title || item.title;
       const body = itemConfig?.body || item.body;
 
-      void sendLocalNotification(title, body, triggerId);
       playNotificationTone(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].includes(item.key) ? 'adhan' : 'gentle');
 
       if (typeof onVisualAlert === 'function') {

@@ -6,6 +6,7 @@ import {
   onSnapshot,
   doc,
   updateDoc,
+  deleteDoc,
   setDoc,
   serverTimestamp,
 } from 'firebase/firestore';
@@ -22,19 +23,20 @@ function isRetryableWriteError(error) {
 
 export function useAdminNotes(conversationUid = null) {
   const { user, isAdmin } = useAuth();
+  const uid = user?.uid;
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!user) {
+    if (!uid) {
       setNotes([]);
       setLoading(false);
       setError(null);
       return;
     }
 
-    const toUid = isAdmin ? conversationUid || user.uid : user.uid;
+    const toUid = isAdmin ? conversationUid || uid : uid;
     if (!toUid) {
       setNotes([]);
       setLoading(false);
@@ -55,7 +57,7 @@ export function useAdminNotes(conversationUid = null) {
         const list = [];
         const pendingReads = new Set(
           getOfflineQueue()
-            .filter((action) => action.type === 'MARK_NOTE_READ' && action.uid === user.uid)
+          .filter((action) => action.type === 'MARK_NOTE_READ' && action.uid === uid)
             .map((action) => action.noteId)
         );
         snapshot.forEach((d) =>
@@ -81,7 +83,7 @@ export function useAdminNotes(conversationUid = null) {
     );
 
     return () => unsubscribe();
-  }, [user?.uid, isAdmin, conversationUid]);
+  }, [uid, isAdmin, conversationUid]);
 
   const markAsRead = async (noteId) => {
     if (!user?.uid) throw new Error('You must be signed in to mark a note as read.');
@@ -182,5 +184,21 @@ export function useAdminNotes(conversationUid = null) {
     }
   };
 
-  return { notes, loading, error, markAsRead, markReplyAsRead, sendNote, replyToNote };
+  const deleteNote = async (noteId) => {
+    if (!isAdmin || !conversationUid) {
+      throw new Error('Only an administrator can delete a sent note.');
+    }
+    const note = notes.find((item) => item.id === noteId);
+    if (!note || note.toUid !== conversationUid) return;
+    try {
+      await deleteDoc(doc(db, 'notes', noteId));
+      setNotes((current) => current.filter((item) => item.id !== noteId));
+      setError(null);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `notes/${noteId}`);
+      throw err;
+    }
+  };
+
+  return { notes, loading, error, markAsRead, markReplyAsRead, sendNote, replyToNote, deleteNote };
 }

@@ -28,7 +28,7 @@ export function MemorizeInput({
     if (selectedSurah && toAyah > selectedSurah.ayahsCount) {
       setToAyah(Math.min(fromAyah + 4, selectedSurah.ayahsCount));
     }
-  }, [surahNumber]);
+  }, [selectedSurah, fromAyah, toAyah]);
 
   const ayahCount = Math.max(0, toAyah - fromAyah + 1);
 

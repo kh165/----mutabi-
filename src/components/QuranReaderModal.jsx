@@ -120,6 +120,10 @@ export function QuranReaderModal({
       SURAHS.find((surah) => surah.number === initialSurahNumber)?.startPage ||
       1,
   );
+  const [pageInputValue, setPageInputValue] = useState(() => String(currentPage));
+  useEffect(() => {
+    setPageInputValue(String(currentPage));
+  }, [currentPage]);
   const [currentDivision, setCurrentDivision] = useState(null);
   const [surahData, setSurahData] = useState(null);
   const [tafseerMap, setTafseerMap] = useState({});
@@ -131,6 +135,7 @@ export function QuranReaderModal({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const readerCanvasRef = useRef(null);
+  const handlePageChangeRef = useRef(null);
   const scrollReaderElement = (element, behavior = 'smooth', block = 'start') => {
     const container = readerCanvasRef.current;
     if (!container || !element || !container.contains(element)) return;
@@ -182,7 +187,7 @@ export function QuranReaderModal({
   const [pageImageError, setPageImageError] = useState(false);
 
   // Font Size for text view (1: 22px, 2: 27px, 3: 33px, 4: 40px, 5: 48px)
-  const [fontScale, setFontScale] = useState(3);
+  const [fontScale, setFontScale] = useState(2);
 
   // Eye comfort lighting themes: 'sepia' (Warm parchment) | 'night' (OLED amber) | 'clean' (Pure white)
   const [lightingTheme, setLightingTheme] = useState(() => {
@@ -683,10 +688,10 @@ export function QuranReaderModal({
 
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        handlePageChange(currentPage + 1);
+        handlePageChangeRef.current?.(currentPage + 1);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        handlePageChange(currentPage - 1);
+        handlePageChangeRef.current?.(currentPage - 1);
       } else if (e.key === '/') {
         e.preventDefault();
         setShowSearch(true);
@@ -698,13 +703,13 @@ export function QuranReaderModal({
         } else if (selectedAyahForTafseer) {
           setSelectedAyahForTafseer(null);
         } else {
-          handleClose();
+          onClose?.();
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, selectedSurah, currentPage, viewMode, surahData, selectedAyahForTafseer, showFontMenu, showSearch]);
+  }, [isOpen, selectedSurah, currentPage, viewMode, surahData, selectedAyahForTafseer, showFontMenu, showSearch, onClose]);
 
   const selectedSurahMeta = SURAHS.find((s) => s.number === selectedSurah) || SURAHS[0];
   const currentMeta = viewMode === 'page' ? getSurahForPage(currentPage) : selectedSurahMeta;
@@ -743,6 +748,16 @@ export function QuranReaderModal({
           );
         });
       }
+    }
+  };
+  handlePageChangeRef.current = handlePageChange;
+
+  const commitPageInput = () => {
+    const page = Number(pageInputValue);
+    if (Number.isInteger(page) && page >= 1 && page <= TOTAL_PAGES) {
+      handlePageChange(page);
+    } else {
+      setPageInputValue(String(currentPage));
     }
   };
 
@@ -1109,7 +1124,7 @@ export function QuranReaderModal({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col overflow-hidden transition-colors duration-200 ${themes.screenBg} animate-in fade-in select-none`}
+      className={`fixed inset-0 h-[100dvh] min-h-0 z-50 flex flex-col overflow-hidden transition-colors duration-200 ${themes.screenBg} animate-in fade-in select-none`}
       dir="rtl"
       role="dialog"
       aria-modal="true"
@@ -1448,11 +1463,13 @@ export function QuranReaderModal({
       <main
         ref={readerCanvasRef}
         onClick={() => setShowControls((prev) => !prev)}
-        className={`flex-1 min-h-0 overflow-y-auto px-4 sm:px-12 md:px-20 lg:px-32 transition-all duration-300 cursor-default ${
-          showControls ? 'pt-28 pb-24 sm:pt-26 sm:pb-24' : 'pt-8 pb-12'
+        className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-8 md:px-12 lg:px-20 transition-all duration-300 cursor-default ${
+          showControls
+            ? 'pt-[calc(7.5rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pt-[calc(7rem+env(safe-area-inset-top))]'
+            : 'pt-4 pb-8'
         }`}
       >
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
           {/* Bookmark Alert Banner */}
           {previousAlert && (
             <div
@@ -1529,19 +1546,25 @@ export function QuranReaderModal({
             <div className="flex flex-col items-center justify-center gap-3 py-4">
               <label className="flex items-center gap-2 text-sm font-bold">
                 <span>الصفحة</span>
-                <select
-                  value={currentPage}
-                  onChange={(e) => handlePageChange(e.target.value)}
+                <input
+                  type="number"
+                  min="1"
+                  max={TOTAL_PAGES}
+                  inputMode="numeric"
+                  value={pageInputValue}
+                  onChange={(e) => setPageInputValue(e.target.value)}
+                  onBlur={commitPageInput}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      commitPageInput();
+                      e.currentTarget.blur();
+                    }
+                  }}
                   onClick={(e) => e.stopPropagation()}
-                  className="rounded-lg border border-current/20 bg-transparent px-2 py-1"
+                  className="w-20 rounded-lg border border-current/20 bg-transparent px-2 py-1"
                   aria-label="اختيار صفحة المصحف"
-                >
-                  {Array.from({ length: TOTAL_PAGES }, (_, index) => index + 1).map((page) => (
-                    <option key={page} value={page} className="bg-white text-slate-900">
-                      {page} / {TOTAL_PAGES}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
               {pageImageError ? (
                 <p className={`py-24 text-center text-sm font-semibold ${themes.subText}`}>
@@ -1684,10 +1707,10 @@ export function QuranReaderModal({
                             >
                               <span>{ayah.text}</span>{' '}
                               <span
-                                className={`inline-flex items-center justify-center min-w-[32px] h-8 px-2 mx-1 rounded-full border text-xs font-sans font-black select-none align-middle transition-transform hover:scale-110 active:scale-95 ${themes.ayahMarker}`}
+                                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full border-2 px-1.5 mx-1 text-[11px] font-sans font-black tabular-nums select-none align-middle shadow-sm transition-transform hover:scale-110 active:scale-95 ${themes.ayahMarker}`}
                                 title={`الآية ${ayah.number} • اضغط للتفسير`}
                               >
-                                {ayah.number}
+                                {ayah.number.toLocaleString('ar-EG')}
                               </span>{' '}
                             </span>
                           );
@@ -1778,18 +1801,24 @@ export function QuranReaderModal({
 
           <label className="flex items-center gap-1 text-[11px] sm:text-xs font-bold whitespace-nowrap">
             <span className="hidden sm:inline">صفحة</span>
-            <select
-              value={currentPage}
-              onChange={(event) => handlePageChange(event.target.value)}
+            <input
+              type="number"
+              min="1"
+              max={TOTAL_PAGES}
+              inputMode="numeric"
+              value={pageInputValue}
+              onChange={(event) => setPageInputValue(event.target.value)}
+              onBlur={commitPageInput}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitPageInput();
+                  event.currentTarget.blur();
+                }
+              }}
               className="max-w-[72px] rounded-lg border border-current/20 bg-transparent px-1.5 py-1"
               aria-label="الانتقال إلى صفحة في المصحف"
-            >
-              {Array.from({ length: TOTAL_PAGES }, (_, index) => index + 1).map((page) => (
-                <option key={page} value={page} className="bg-white text-slate-900">
-                  {page} / {TOTAL_PAGES}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
           {/* Worship Log button */}
@@ -2168,12 +2197,12 @@ export function QuranReaderModal({
             {searchQuery.trim() && (
               <div className="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1 min-h-[260px]">
                 {searchLoading ? (
-                  <div className="py-16 text-center space-y-3">
+                  <div className="py-8 text-center space-y-3">
                     <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
                     <p className={`text-xs font-bold ${themes.subText}`}>جارٍ البحث في المصحف الشريف عبر Quran Foundation API...</p>
                   </div>
                 ) : searchResults.total === 0 ? (
-                  <div className="py-16 text-center space-y-2">
+                  <div className="py-8 text-center space-y-2">
                     <p className="text-sm font-bold opacity-80">لا توجد نتائج مطابقة لـ «{searchQuery}»</p>
                     <p className={`text-xs ${themes.subText}`}>تأكد من صحة الكلمة باللغة العربية أو جرب البحث بكلمة أخرى.</p>
                   </div>

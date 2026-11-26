@@ -8,6 +8,15 @@ const DEFAULT_DATA_FILE = path.join(__dirname, 'rtdb-export.json');
 const DEFAULT_SERVICE_ACCOUNT_FILE = path.join(__dirname, 'serviceAccountKey.json');
 const MAX_SAFE_DOCUMENT_BYTES = 900 * 1024;
 const BATCH_SIZE = 400;
+const ALLOWED_ROOT_COLLECTIONS = new Set([
+  'activities',
+  'admins',
+  'adhkarProgress',
+  'encouragements',
+  'logs',
+  'notes',
+  'users',
+]);
 
 function printUsage() {
   console.log(`
@@ -103,6 +112,9 @@ function buildOperations(data) {
 
   for (const [collectionName, records] of Object.entries(data)) {
     validateSegment(collectionName, 'collection name');
+    if (!ALLOWED_ROOT_COLLECTIONS.has(collectionName)) {
+      throw new Error(`Unsupported root collection in export: ${collectionName}`);
+    }
     if (!isObject(records)) {
       throw new Error(`Root node "${collectionName}" must be an object/map in this export.`);
     }
@@ -245,7 +257,10 @@ async function importDocuments(operations, overwrite) {
     for (let i = 0; i < pending.length; i += BATCH_SIZE) {
       const batchItems = pending.slice(i, i + BATCH_SIZE);
       const batch = db.batch();
-      for (const item of batchItems) batch.set(item.ref, item.data);
+      for (const item of batchItems) {
+        if (overwrite) batch.set(item.ref, item.data);
+        else batch.create(item.ref, item.data);
+      }
       await batch.commit();
       written += batchItems.length;
       console.log(`Uploaded ${written}/${pending.length} documents...`);

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
@@ -22,6 +22,7 @@ import {
   BookOpen,
   Award,
   CheckSquare,
+  Headphones,
 } from 'lucide-react';
 import { formatArabicDate, getTodayDateString } from '../../lib/dates.js';
 import { Logo } from './Logo.jsx';
@@ -144,7 +145,7 @@ export function Shell({
   const unreadNotes = notes.filter((n) => !n.isRead);
   const todayStr = getTodayDateString(userDoc?.timezone);
 
-  const handleMarkAsRead = async (noteId) => {
+  const handleMarkAsRead = useCallback(async (noteId) => {
     try {
       await markAsRead(noteId);
       setNotesReadError(null);
@@ -152,7 +153,7 @@ export function Shell({
       console.error('Could not mark the message as read:', error);
       setNotesReadError('تعذر تحديث حالة الرسالة. تحقق من الاتصال أو الصلاحيات ثم أعد المحاولة.');
     }
-  };
+  }, [markAsRead]);
 
   React.useEffect(() => {
     if (!notesOpen) {
@@ -167,7 +168,7 @@ export function Shell({
       readAttemptsRef.current.add(note.id);
       void handleMarkAsRead(note.id);
     });
-  }, [notesOpen, notesLoading, notesError, unreadNotes, markAsRead]);
+  }, [notesOpen, notesLoading, notesError, unreadNotes, handleMarkAsRead]);
 
   const navItems = [
     { id: 'today', label: 'الورد اليومي', icon: CalendarDays },
@@ -177,6 +178,7 @@ export function Shell({
     { id: 'salawat', label: 'الصلوات', icon: BookHeart },
     { id: 'hadith', label: 'الأحاديث النبوية', icon: BookOpen },
     { id: 'library', label: 'المكتبة الإسلامية', icon: BookOpen },
+    { id: 'quranAudio', label: 'استماع القرآن', icon: Headphones },
     { id: 'progress', label: 'التقدم والأوسمة', icon: TrendingUp },
     { id: 'history', label: 'سجل الإنجازات', icon: History },
     { id: 'profile', label: 'الملف الشخصي', icon: User },
@@ -238,6 +240,11 @@ export function Shell({
 
           {/* Right Tools: Quran Reader, Theme Toggle, Notifications & User Avatar */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Offline Sync Status (inline so it does not eat page space) */}
+            <div className="hidden sm:flex items-center">
+              <SyncStatusBadge onOpenOfflineModal={() => setOfflineOpen(true)} />
+            </div>
+
             {/* Quran Reader with Night Mode */}
             <button
               type="button"
@@ -367,10 +374,6 @@ export function Shell({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-7xl justify-end px-3 pt-2 sm:px-6">
-        <SyncStatusBadge onOpenOfflineModal={() => setOfflineOpen(true)} />
-      </div>
-
       {notesOpen && (
         <>
           <button
@@ -418,7 +421,7 @@ export function Shell({
                 </p>
               )}
               {!notesLoading && !notesError && notes.length === 0 && (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900">
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-8 text-center dark:border-slate-700 dark:bg-slate-900">
                   <MessageCircle className="mx-auto h-9 w-9 text-emerald-500" />
                   <p className="mt-3 font-bold text-slate-800 dark:text-slate-100">لا توجد رسائل بعد</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -448,7 +451,7 @@ export function Shell({
       )}
 
       {/* Main Layout Body */}
-      <div className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 flex gap-6 lg:gap-8">
+      <div className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 flex gap-4 lg:gap-6">
         {/* Desktop Sidebar Navigation */}
         <aside className="w-56 shrink-0 hidden md:flex flex-col gap-3">
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-2.5 shadow-2xs space-y-1">
@@ -461,7 +464,7 @@ export function Shell({
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectTab(item.id)}
-                  className={`box-border w-full min-h-[42px] border flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-colors duration-150 text-right cursor-pointer ${
+                  className={`box-border w-full min-h-[34px] border flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors duration-150 text-right cursor-pointer ${
                     active
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 shadow-2xs border border-emerald-200/60 dark:border-emerald-800/60'
                       : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
@@ -475,8 +478,8 @@ export function Shell({
           </div>
 
           {/* Inspirational Box */}
-          <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed text-right shadow-2xs">
-            <p className="font-bold text-emerald-700 dark:text-emerald-400 mb-1">قَالَ رَسُولُ اللَّهِ ﷺ:</p>
+          <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed text-right shadow-2xs">
+            <p className="font-bold text-emerald-700 dark:text-emerald-400 mb-0.5">قَالَ رَسُولُ اللَّهِ ﷺ:</p>
             <p className="italic text-[11px] text-slate-600 dark:text-slate-400">
               «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ»
             </p>
@@ -484,19 +487,19 @@ export function Shell({
         </aside>
 
         {/* Page Main Content Area */}
-        <main className="flex-1 min-w-0 pb-28 sm:pb-24 md:pb-6">
+        <main className="flex-1 min-w-0 pb-24 sm:pb-20 md:pb-4">
           {children}
         </main>
       </div>
 
-      <footer dir="ltr" className="w-full px-4 pb-28 pt-2 text-center text-xs text-slate-400 dark:text-slate-500 md:pb-5">
+      <footer dir="ltr" className="w-full px-4 pb-24 pt-1 text-center text-xs text-slate-400 dark:text-slate-500 md:pb-5">
         khalid salah — All rights reserved | 2026 ©
       </footer>
 
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="التنقل الرئيسي"
-        className="safe-area-bottom md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 z-40 px-2 pt-1.5 flex items-center justify-start overflow-x-auto scrollbar-none shadow-lg gap-1"
+        className="safe-area-bottom md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 z-40 px-1.5 pt-1 flex items-center justify-start overflow-x-auto scrollbar-none shadow-lg gap-1"
       >
         {navItems.map((item) => {
           const active = currentTab === item.id || (item.id === 'admin' && currentTab.startsWith('admin'));
@@ -507,7 +510,7 @@ export function Shell({
               type="button"
               aria-current={active ? 'page' : undefined}
               onClick={() => onSelectTab(item.id)}
-              className={`box-border flex flex-col items-center justify-center min-w-[62px] sm:min-w-[70px] h-[48px] border border-transparent py-1 px-1 rounded-xl transition-colors duration-150 cursor-pointer shrink-0 ${
+              className={`box-border flex flex-col items-center justify-center min-w-[52px] sm:min-w-[60px] h-[44px] border border-transparent py-1 px-1 rounded-xl transition-colors duration-150 cursor-pointer shrink-0 ${
                 active
                   ? 'border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 text-xs font-medium'

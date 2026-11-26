@@ -39,6 +39,41 @@ service cloud.firestore {
       return request.resource.data.get(field, null) == resource.data.get(field, null);
     }
 
+    function validItemProgress(uid) {
+      return request.resource.data.keys().hasOnly([
+          'uid', 'activityId', 'itemId', 'playlistId', 'minutesListened',
+          'durationMin', 'percentage', 'isCompleted', 'updatedAt', 'watchedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'activityId', 'itemId', 'minutesListened',
+          'durationMin', 'percentage', 'isCompleted'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.activityId is string
+        && request.resource.data.activityId.size() > 0
+        && request.resource.data.activityId.size() <= 150
+        && request.resource.data.itemId is string
+        && request.resource.data.itemId.size() > 0
+        && request.resource.data.itemId.size() <= 150
+        && request.resource.data.minutesListened is number
+        && request.resource.data.minutesListened >= 0
+        && request.resource.data.minutesListened <= 100000
+        && request.resource.data.durationMin is number
+        && request.resource.data.durationMin >= 0
+        && request.resource.data.durationMin <= 10000
+        && request.resource.data.percentage is number
+        && request.resource.data.percentage >= 0
+        && request.resource.data.percentage <= 100
+        && request.resource.data.isCompleted is bool
+        && (request.resource.data.get('playlistId', null) is string ||
+            request.resource.data.get('playlistId', null) == null)
+        && (request.resource.data.get('updatedAt', null) == null ||
+            request.resource.data.get('updatedAt', null) is timestamp ||
+            request.resource.data.get('updatedAt', null) is string)
+        && (request.resource.data.get('watchedAt', null) is timestamp ||
+            request.resource.data.get('watchedAt', null) == null);
+    }
+
     // ---------- test connection ----------
     match /test/{docId} {
       allow read: if true;
@@ -51,9 +86,10 @@ service cloud.firestore {
       allow list: if isAdmin() && resource.data.get('adminMonitoringConsent', false) == true;
       allow create: if isOwner(uid) 
                     && request.resource.data.get('isDisabled', false) == false
+                    && request.resource.data.get('adminMonitoringConsent', false) == false
                     && request.resource.data.displayName is string
                     && request.resource.data.displayName.size() <= 100;
-      allow update: if (isOwner(uid) && unchanged('isDisabled') && unchanged('createdAt')
+      allow update: if (isOwner(uid) && notDisabled() && unchanged('isDisabled') && unchanged('createdAt')
                         && request.resource.data.displayName is string
                         && request.resource.data.displayName.size() <= 100)
                     || (canMonitorUser(uid)
@@ -119,8 +155,9 @@ service cloud.firestore {
     // ---------- admins ----------
     match /admins/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create: if (isOwner(uid) && isRootAdminEmail()) || isAdmin();
-      allow update, delete: if isAdmin();
+      // Admin membership is provisioned through trusted tooling / Firebase Console only.
+      // Never let a client session create, promote, or remove administrator documents.
+      allow create, update, delete: if false;
     }
 
     // ---------- activities ----------
@@ -146,13 +183,16 @@ service cloud.firestore {
                     && request.resource.data.amount is number
                     && request.resource.data.amount >= 0
                     && request.resource.data.amount <= 100000;
-      allow update: if signedIn() && notDisabled() 
+      allow update: if signedIn() && notDisabled()
                     && resource.data.uid == request.auth.uid
                     && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.activityId is string
+                    && request.resource.data.date is string
+                    && logId == request.auth.uid + '_' + request.resource.data.activityId + '_' + request.resource.data.date
                     && request.resource.data.amount is number
                     && request.resource.data.amount >= 0
                     && request.resource.data.amount <= 100000;
-      allow delete: if signedIn() && (
+      allow delete: if signedIn() && notDisabled() && (
         resource.data.uid == request.auth.uid ||
         canMonitorUser(resource.data.uid)
       );
@@ -165,12 +205,14 @@ service cloud.firestore {
         resource.data.uid == request.auth.uid ||
         canMonitorUser(resource.data.uid)
       );
-      allow create: if signedIn() && notDisabled() 
-                    && request.resource.data.uid == request.auth.uid;
-      allow update: if signedIn() && notDisabled() 
+      allow create: if signedIn() && notDisabled()
+                    && validItemProgress(request.auth.uid)
+                    && id == request.auth.uid + '_' + request.resource.data.activityId + '_' + request.resource.data.itemId;
+      allow update: if signedIn() && notDisabled()
                     && resource.data.uid == request.auth.uid
-                    && request.resource.data.uid == request.auth.uid;
-      allow delete: if signedIn() && (
+                    && validItemProgress(request.auth.uid)
+                    && id == request.auth.uid + '_' + request.resource.data.activityId + '_' + request.resource.data.itemId;
+      allow delete: if signedIn() && notDisabled() && (
         resource.data.uid == request.auth.uid ||
         canMonitorUser(resource.data.uid)
       );
@@ -201,7 +243,12 @@ service cloud.firestore {
                         && request.resource.data.reply.text.size() > 0
                         && request.resource.data.reply.text.size() <= 1000
                         && request.resource.data.reply.createdAt == request.time)
-                    || isAdmin();
+                    || (isAdmin()
+                        && resource.data.reply is map
+                        && request.resource.data.reply is map
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply'])
+                        && request.resource.data.reply.diff(resource.data.reply).affectedKeys().hasOnly(['isRead'])
+                        && request.resource.data.reply.isRead is bool);
       allow delete: if isAdmin();
     }
 

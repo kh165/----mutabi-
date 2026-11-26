@@ -71,6 +71,7 @@ function isRetryableWriteError(error) {
 
 export function useItemProgress(activityId) {
   const { user } = useAuth();
+  const uid = user?.uid;
   const [items, setItems] = useState([]);
   const [progress, setProgress] = useState(() => getCachedProgress(user?.uid, activityId));
   const [loading, setLoading] = useState(true);
@@ -110,15 +111,15 @@ export function useItemProgress(activityId) {
 
   // Load user watch and listening progress
   useEffect(() => {
-    if (!user || !activityId) {
+    if (!uid || !activityId) {
       setProgress({});
       return;
     }
 
-    setProgress(getCachedProgress(user.uid, activityId));
+    setProgress(getCachedProgress(uid, activityId));
     const progQuery = query(
       collection(db, 'itemProgress'),
-      where('uid', '==', user.uid),
+      where('uid', '==', uid),
       where('activityId', '==', activityId)
     );
 
@@ -129,8 +130,8 @@ export function useItemProgress(activityId) {
         const documentIds = new Set(snapshot.docs.map((progressDoc) => progressDoc.id));
         snapshot.forEach((d) => {
           const data = d.data();
-          const legacyId = `${user.uid}_${data.itemId}`;
-          const currentId = `${user.uid}_${activityId}_${data.itemId}`;
+          const legacyId = `${uid}_${data.itemId}`;
+          const currentId = `${uid}_${activityId}_${data.itemId}`;
           if (
             d.id === legacyId &&
             !documentIds.has(currentId) &&
@@ -152,9 +153,9 @@ export function useItemProgress(activityId) {
             updatedAt: data.updatedAt,
           };
         });
-        const merged = mergePendingProgress(map, user.uid, activityId);
+        const merged = mergePendingProgress(map, uid, activityId);
         setProgress(merged);
-        saveCachedProgress(user.uid, activityId, merged);
+        saveCachedProgress(uid, activityId, merged);
       },
       (error) => {
         console.warn('ItemProgress listener note:', error);
@@ -162,7 +163,7 @@ export function useItemProgress(activityId) {
     );
 
     return () => unsubscribe();
-  }, [user?.uid, activityId]);
+  }, [uid, activityId]);
 
   // Update minutes listened for a specific video in a playlist
   const updateMinutesListened = useCallback(

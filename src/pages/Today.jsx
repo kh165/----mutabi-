@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useActivities } from '../hooks/useActivities.js';
 import { useLogs } from '../hooks/useLogs.js';
@@ -68,9 +68,20 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
 
   const pastDays = getPastDaysList(todayStr, 7);
 
-  // Filter logs strictly for the selected date
-  const dateLogs = logs.filter((l) => l.date === selectedDate);
-  const logsMap = new Map(dateLogs.map((l) => [l.activityId, l]));
+  // Index logs once so date/activity lookups stay constant-time across the UI.
+  const logsByDate = useMemo(() => {
+    const index = new Map();
+    for (const log of logs) {
+      let dayLogs = index.get(log.date);
+      if (!dayLogs) {
+        dayLogs = new Map();
+        index.set(log.date, dayLogs);
+      }
+      dayLogs.set(log.activityId, log);
+    }
+    return index;
+  }, [logs]);
+  const logsMap = logsByDate.get(selectedDate) || new Map();
 
   // Find the prayer activity if present
   const prayerActivity = activities.find(
@@ -262,7 +273,7 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
   ];
 
   return (
-    <div className="space-y-6 text-right">
+    <div className="space-y-4 text-right">
       {/* Encouragement Pop-up */}
       {encouragementBanner && (
         <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] inset-x-4 sm:inset-x-auto sm:right-6 z-[100] max-w-md bg-white dark:bg-slate-900 border-2 border-emerald-500 shadow-xl rounded-3xl p-4 sm:p-5 text-right animate-in fade-in slide-in-from-bottom-4 duration-300 relative overflow-hidden">
@@ -296,18 +307,18 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
       )}
 
       {/* Hero Spiritual Greeting & Progress Dashboard */}
-      <div className="bg-gradient-to-br from-emerald-800 via-teal-900 to-slate-950 text-white rounded-3xl p-4 sm:p-7 shadow-xl relative overflow-hidden border border-emerald-700/40">
+      <div className="bg-gradient-to-br from-emerald-800 via-teal-900 to-slate-950 text-white rounded-2xl p-3.5 sm:p-5 shadow-xl relative overflow-hidden border border-emerald-700/40">
         <div className="absolute top-0 end-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 -start-10 w-60 h-60 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
 
-        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2.5 sm:space-y-3 flex-1 min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-emerald-200 text-xs font-bold">
               <Calendar className="w-3.5 h-3.5" />
               <span>{formatArabicDate(selectedDate, true)}</span>
             </div>
 
-            <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-black tracking-tight leading-tight">
               {getGreeting()}
             </h1>
 
@@ -322,7 +333,7 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
                   key={key}
                   type="button"
                   onClick={onClick}
-                  className="p-2.5 sm:p-3 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl border border-white/15 flex items-center gap-2.5 transition-all text-right group select-none cursor-pointer min-h-[56px]"
+                  className="p-2 sm:p-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl border border-white/15 flex items-center gap-2 transition-all text-right group select-none cursor-pointer min-h-[46px]"
                 >
                   <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
                     <Icon className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${iconColor}`} />
@@ -341,16 +352,16 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
           </div>
 
           {/* Daily Progress Ring in Hero */}
-          <div className="shrink-0 flex items-center justify-center bg-white/10 backdrop-blur-md p-4 sm:p-5 rounded-3xl border border-white/15 self-center lg:self-auto">
+          <div className="shrink-0 flex items-center justify-center bg-white/10 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-white/15 self-center lg:self-auto">
             <ProgressRing
               percentage={dayPercentage}
-              size={108}
+              size={92}
               strokeWidth={10}
               color="#34d399"
               backgroundColor="rgba(255, 255, 255, 0.15)"
             >
               <div className="flex flex-col items-center">
-                <span className="text-2xl sm:text-3xl font-black text-white">{dayPercentage}%</span>
+                <span className="text-xl sm:text-2xl font-black text-white">{dayPercentage}%</span>
                 <span className="text-[10px] text-emerald-200 font-bold">
                   {completedCount}/{totalActivities} مكتمل
                 </span>
@@ -439,7 +450,7 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
 
       {activeMainView === 'calendar' ? (
         /* Calendar View Section */
-        <div className="space-y-6">
+        <div className="space-y-4">
           <MonthlyWorshipCalendar
             logs={logs}
             activities={activities}
@@ -460,12 +471,10 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
               {pastDays.map((d) => {
                 const isSelected = selectedDate === d.date;
                 const isToday = d.date === todayStr;
+                const dayLogs = logsByDate.get(d.date);
                 const dayCompleted =
                   totalActivities > 0 &&
-                  activities.every((a) => {
-                    const l = logs.find((log) => log.date === d.date && log.activityId === a.id);
-                    return l && l.completed;
-                  });
+                  activities.every((activity) => dayLogs?.get(activity.id)?.completed);
 
                 return (
                   <button
@@ -572,7 +581,7 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
                 {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-36 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />)}
               </div>
             ) : activities.length === 0 ? (
-              <div className="p-8 sm:p-12 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 shadow-sm">
+              <div className="p-5 sm:p-7 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 shadow-sm">
                 <Layers className="w-10 h-10 text-slate-400 mx-auto" />
                 <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm sm:text-base">
                   لا توجد أنشطة مسجلة في المنصة حاليًا
@@ -595,7 +604,7 @@ export function Today({ onNavigateToTasbeeh, onNavigateToHadith, onNavigateToTod
                 )}
               </div>
             ) : filteredActivities.length === 0 && categoryFilter !== 'prayers' ? (
-              <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-xs text-slate-500">
+              <div className="p-5 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-xs text-slate-500">
                 لا توجد عبادات أخرى تطابق هذا التبويب المحدد حالياً.
               </div>
             ) : (

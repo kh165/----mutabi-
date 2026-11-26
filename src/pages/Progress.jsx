@@ -48,7 +48,7 @@ export function Progress() {
   const unlockedCount = badges.filter((b) => b.unlocked).length;
 
   return (
-    <div className="space-y-8 text-right">
+    <div className="space-y-5 text-right">
       {/* Top Header */}
       <div>
         <h2 className="text-2xl font-black text-slate-900 dark:text-white">
@@ -62,14 +62,14 @@ export function Progress() {
       {/* Primary KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Current Streak */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">سلسلة الاستمرار</span>
             <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-xl font-black text-slate-900 dark:text-white mt-1.5">
             {streaks.currentStreak} <span className="text-xs font-semibold text-slate-400">أيام</span>
           </div>
           <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
@@ -78,14 +78,14 @@ export function Progress() {
         </div>
 
         {/* Total Active Days */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي أيام الإنجاز</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-xl font-black text-slate-900 dark:text-white mt-1.5">
             {streaks.activeDates.size} <span className="text-xs font-semibold text-slate-400">يوم</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1 font-medium">
@@ -94,14 +94,14 @@ export function Progress() {
         </div>
 
         {/* Total Pages Read */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">صفحات القرآن</span>
             <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center">
               <BookOpen className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-xl font-black text-slate-900 dark:text-white mt-1.5">
             {khatma.totalPagesRead} <span className="text-xs font-semibold text-slate-400">صفحة</span>
           </div>
           <p className="text-[11px] text-sky-600 dark:text-sky-400 font-semibold mt-1">
@@ -110,14 +110,14 @@ export function Progress() {
         </div>
 
         {/* Badges Unlocked */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">الأوسمة المحققة</span>
             <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-xl font-black text-slate-900 dark:text-white mt-1.5">
             {unlockedCount} <span className="text-xs font-semibold text-slate-400">من {badges.length}</span>
           </div>
           <p className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold mt-1">
@@ -127,8 +127,8 @@ export function Progress() {
       </div>
 
       {/* Quran Khatma Showcase Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="space-y-3 text-center md:text-right flex-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-bold">
               <BookOpen className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
@@ -171,7 +171,7 @@ export function Progress() {
       </div>
 
       {/* Heatmap & Consistency Grid */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -216,7 +216,7 @@ export function Progress() {
               >
                 <div className="flex items-start gap-3.5">
                   <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       badge.unlocked
                         ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 shadow-2xs'
                         : 'bg-slate-200 dark:bg-slate-800 text-slate-400'

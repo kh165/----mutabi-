@@ -240,6 +240,7 @@ export function HadithPage() {
   // Filtered Hadiths for active view
   const filteredHadiths = useMemo(() => {
     const sourceList = selectedCollection === 'nawawi' ? FORTY_HADITHS : bookHadiths;
+    const normalizedQuery = searchQuery.trim().toLowerCase();
 
     return sourceList.filter((h) => {
       // 40 Hadiths category filter
@@ -253,15 +254,14 @@ export function HadithPage() {
       if (statusFilter === 'bookmarked' && !bookmarkedMap[h.id]) return false;
 
       // Text / Number search query
-      if (searchQuery.trim()) {
-        const query = searchQuery.trim().toLowerCase();
-        const matchesTitle = h.title?.toLowerCase().includes(query);
-        const matchesText = h.text?.toLowerCase().includes(query);
-        const matchesNarrator = h.narrator?.toLowerCase().includes(query);
+      if (normalizedQuery) {
+        const matchesTitle = h.title?.toLowerCase().includes(normalizedQuery);
+        const matchesText = h.text?.toLowerCase().includes(normalizedQuery);
+        const matchesNarrator = h.narrator?.toLowerCase().includes(normalizedQuery);
         const matchesNumber =
-          String(h.number) === query ||
-          String(h.arabicNumber) === query ||
-          String(h.bookHadithNumber) === query;
+          String(h.number) === normalizedQuery ||
+          String(h.arabicNumber) === normalizedQuery ||
+          String(h.bookHadithNumber) === normalizedQuery;
         return matchesTitle || matchesText || matchesNarrator || matchesNumber;
       }
       return true;
@@ -317,23 +317,23 @@ export function HadithPage() {
   }[fontScale];
 
   return (
-    <div className="space-y-6 text-right max-w-6xl mx-auto pb-16">
+    <div className="space-y-4 text-right max-w-6xl mx-auto pb-4">
       {toastMessage && (
         <div role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-bold shadow-xl">
           {toastMessage}
         </div>
       )}
       {/* Hero Header */}
-      <div className={`rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden border border-emerald-700/40 ${themeStyles.heroBg}`}>
+      <div className={`rounded-2xl p-4 sm:p-5 shadow-lg relative overflow-hidden border border-emerald-700/40 ${themeStyles.heroBg}`}>
         <div className="absolute top-0 end-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-3 flex-1">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-emerald-200 text-xs font-bold">
               <BookOpen className="w-3.5 h-3.5" />
               <span>مكتبة الأحاديث النبوية الشريفة</span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+            <h1 className="text-lg sm:text-2xl font-black tracking-tight leading-tight">
               {selectedCollection === 'nawawi'
                 ? 'الأربعين النووية الشريفة'
                 : selectedCollection === 'bukhari'
@@ -370,9 +370,9 @@ export function HadithPage() {
           </div>
 
           {/* Progress Circular KPI */}
-          <div className="shrink-0 flex items-center gap-4 bg-white/10 backdrop-blur-md p-5 rounded-3xl border border-white/15">
+          <div className="shrink-0 flex items-center gap-3 bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15">
             <div className="text-center">
-              <div className="text-3xl font-black text-white">{currentCollectionStats.percent}%</div>
+              <div className="text-2xl font-black text-white">{currentCollectionStats.percent}%</div>
               <div className="text-[11px] text-emerald-200 font-bold mt-0.5">نسبة إتمام الورد</div>
             </div>
           </div>
@@ -429,7 +429,7 @@ export function HadithPage() {
       {selectedCollection !== 'nawawi' && selectedBookId === null && (
         <div className="space-y-4">
           {/* Books Search Bar & Header */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
@@ -549,7 +549,7 @@ export function HadithPage() {
           )}
 
           {/* Controls & Search Toolbar */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-xs space-y-3">
             {/* Search Bar + Eye Comfort Modes */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="relative flex-1">
@@ -698,7 +698,7 @@ export function HadithPage() {
 
           {/* Loading State */}
           {isLoadingBook && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center space-y-3">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-3">
               <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
               <p className="font-bold text-sm text-slate-800 dark:text-slate-200">
                 جارٍ جلب وتجهيز نصوص الكتاب المشكولة...
@@ -711,7 +711,7 @@ export function HadithPage() {
 
           {/* Error State */}
           {bookError && !isLoadingBook && (
-            <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-3xl p-8 text-center space-y-3">
+            <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-2xl p-5 text-center space-y-2">
               <p className="font-bold text-sm text-rose-700 dark:text-rose-300">
                 {bookError}
               </p>
@@ -743,8 +743,8 @@ export function HadithPage() {
           {!isLoadingBook && !bookError && (
             <div className="space-y-4">
               {filteredHadiths.length === 0 ? (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center space-y-3">
-                  <BookOpen className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto" />
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-3">
+                  <BookOpen className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
                   <h3 className="font-bold text-base text-slate-800 dark:text-slate-200">
                     لا توجد أحاديث مطابقة لهذا البحث أو الفلتر
                   </h3>
@@ -762,7 +762,7 @@ export function HadithPage() {
                     return (
                       <div
                         key={hadith.id}
-                        className={`rounded-3xl border p-5 sm:p-7 shadow-xs transition-all duration-200 space-y-4 ${
+                        className={`rounded-2xl border p-4 shadow-xs transition-all duration-200 space-y-3 ${
                           isRead ? themeStyles.cardDoneBg : themeStyles.cardBg
                         }`}
                       >
@@ -856,7 +856,7 @@ export function HadithPage() {
 
                         {/* Hadith Matn (Text) in Vocalized Script */}
                         <div
-                          className={`p-4 sm:p-5 rounded-2xl bg-black/3 dark:bg-white/3 border ${themeStyles.quoteBorder} font-serif ${fontSizeClass} ${themeStyles.hadithText}`}
+                          className={`p-3.5 rounded-2xl bg-black/3 dark:bg-white/3 border ${themeStyles.quoteBorder} font-serif ${fontSizeClass} ${themeStyles.hadithText}`}
                           style={{ fontFamily: "'Scheherazade New', 'Amiri', serif" }}
                         >
                           {hadith.text}

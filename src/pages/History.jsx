@@ -42,7 +42,7 @@ export function History() {
   };
 
   return (
-    <div className="space-y-6 text-right">
+    <div className="space-y-4 text-right">
       {/* Top Header */}
       <div>
         <h2 className="text-2xl font-black text-slate-900 dark:text-white">
@@ -54,7 +54,7 @@ export function History() {
       </div>
 
       {/* Filter Controls */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-2xs flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         {/* Activity Filter */}
         <div className="flex-1 min-w-[200px]">
           <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
@@ -120,9 +120,9 @@ export function History() {
       {/* Logs List */}
       <div className="space-y-3">
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-400">جارٍ تحميل سجل الأنشطة...</div>
+          <div className="p-6 text-center text-xs text-slate-400">جارٍ تحميل سجل الأنشطة...</div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-12 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-2 shadow-2xs">
+          <div className="p-6 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-2 shadow-2xs">
             <HistoryIcon className="w-8 h-8 text-slate-400 mx-auto" />
             <h4 className="font-bold text-slate-700 dark:text-slate-300 text-sm">
               لا توجد سجلات مطابقة لهذا البحث
@@ -140,11 +140,11 @@ export function History() {
             return (
               <div
                 key={log.id}
-                className="p-4 sm:p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xs hover:shadow-xs transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                className="p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xs hover:shadow-xs transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-3.5 flex-1 min-w-0">
                   <div
-                    className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
+                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
                     style={{ backgroundColor: `${color}18`, color }}
                   >
                     <CheckCircle2 className="w-5 h-5" />
